@@ -174,6 +174,42 @@ splitu. Pri porovnávaní viacerých splitov párujte podľa dvojice (split, ID)
 Pre BERT použite [PyTorch pre svoje zariadenie][pytorch] a
 `transformers==4.57.6`.
 
+
+```powershell
+python bert.py --split test --device cuda --output output/bert_test.json
+python cicle.py --candidate-only --split test --output output/cicle_candidate_local.json
+```
+
+### Presná konfigurácia behu CICLe so SmolLM2
+
+Tento beh používa [llama.cpp b13026][llamacpp] s CPU a [GGUF váhy
+SmolLM2 Q4_K_M v uvedenej revízii][gguf]. Stiahnite konkrétny súbor
+`SmolLM2-135M-Instruct-Q4_K_M.gguf` a uložte ho v koreni ako
+`smol-q4.gguf`. Kontrolný súčet je v `reproduce/smol.sha256`. Modelové váhy
+a binárny server nie sú súčasťou ZIP.
+
+V jednom termináli spustite server (`llama-server` musí byť v ceste, prípadne
+použite úplnú cestu k binárnemu súboru):
+
+```text
+llama-server --model smol-q4.gguf --alias smollm2-135m --host 127.0.0.1 --port 14877 --n-gpu-layers 0 --threads 9 --threads-batch 9 --parallel 12 --ctx-size 33792 --no-ui
+```
+
+V druhom termináli použite Python z virtuálneho prostredia. Na Windows
+nahraďte `python` výrazom `.\.venv\Scripts\python.exe`, ak prostredie nie je
+aktivované.
+
+```text
+python reproduce/make_cicle_plan.py
+python reproduce/run_cicle_cpu.py
+```
+
+Klient má predvolene 12 paralelných volaní, teplotu 0, seed 42 a najviac 32
+nových tokenov na odpoveď. JSONL v `reproduce/` umožňuje pokračovať po
+prerušení. Voliteľné `--limit 2` spustí rýchlu skúšku bez výpočtu testového
+skóre. Priložený `output/cicle_smollm2_test.json` obsahuje už namerané skóre,
+predikcie aj kompletné prompty a odpovede.
+
 ## Zdroje
 
 - Randl a kol. (2025): [SemEval-2025 Task 9][paper], sekcia 4 pre metriku a tabuľky 2–3 pre baseline skóre.
